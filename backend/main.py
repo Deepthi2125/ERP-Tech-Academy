@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import sqlite3
 import os
@@ -213,11 +214,6 @@ def verify_admin(request: Request, credentials: HTTPBasicCredentials = Depends(s
     return credentials.username
 
 
-@app.get("/")
-def home():
-    return {"message": "Welcome to ERP TECH ACADEMY API", "status": "ok"}
-
-
 @app.get("/api/courses")
 def get_courses():
     return COURSES
@@ -327,3 +323,8 @@ def update_enquiry_status(
             raise HTTPException(status_code=404, detail="Enquiry not found.")
     return {"message": "Enquiry status updated successfully."}
 
+
+# The Docker build puts the compiled frontend in ./static. Mounted last so API routes match first.
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+if os.path.isdir(STATIC_DIR):
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="website")
