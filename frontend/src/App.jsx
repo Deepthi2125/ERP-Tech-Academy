@@ -1,19 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import AdminDashboard from './AdminDashboard.jsx';
 import axios from 'axios';
-import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, Menu, Mail, Phone, X } from 'lucide-react';
+import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, Menu, Phone, Mail, MessageCircle, Linkedin, X } from 'lucide-react';
 
 const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 const fallbackCourses = [
-  { id: 1, name: 'Oracle Fusion Financials', description: 'Build practical understanding of Oracle Fusion Financials and its key business processes.', topics: ['General Ledger', 'Accounts Payable', 'Accounts Receivable', 'Fixed Assets', 'Cash Management'], duration: 'Contact academy for details' },
+  { id: 1, name: 'Oracle Fusion Financials', description: 'Build practical understanding of Oracle Fusion Financials and its key business processes.', topics: ['General Ledger', 'Accounts Payable', 'Accounts Receivable', 'Fixed Assets', 'Cash Management', 'Tax'], duration: 'Contact academy for details' },
   { id: 2, name: 'Interview Preparation', description: 'Prepare for technical and HR interviews through guided practice and mock sessions.', topics: ['Concept revision', 'Scenario-based questions', 'Mock interviews', 'HR preparation'], duration: 'Contact academy for details' }
 ];
 
 function App() {
   const [courses, setCourses] = useState(fallbackCourses);
-  const [heroSlide, setHeroSlide] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  const heroSlides = [
+    { first: 'Build your future with', highlight: 'Oracle Fusion expertise.', copy: 'Practical Oracle Fusion Financials training, interview preparation and career guidance to help you take your next step with confidence.' },
+    { first: 'Understand business flows.', highlight: 'Build real confidence.', copy: 'Explore key financial modules, business scenarios and guided learning designed around practical understanding.' },
+    { first: 'Prepare for your next step with', highlight: 'career-focused learning.', copy: 'Get structured interview preparation, resume guidance and support as you plan your professional journey.' }
+  ];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setHeroSlide((current) => (current + 1) % heroSlides.length), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [showAdmin, setShowAdmin] = useState(false);
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', interest: 'Oracle Fusion Financials', message: '' });
   const [status, setStatus] = useState({ type: '', message: '' });
@@ -26,31 +37,15 @@ function App() {
   const [registering, setRegistering] = useState(false);
 
   useEffect(() => {
-    axios.get(`${API}/api/courses`).then((response) => setCourses(response.data)).catch(() => {});
+    axios.get(`${API}/api/courses`).then((response) => {
+      const updatedCourses = response.data.map((course) =>
+        course.name === 'Oracle Fusion Financials' && !course.topics?.includes('Tax')
+          ? { ...course, topics: [...(course.topics || []), 'Tax'] }
+          : course
+      );
+      setCourses(updatedCourses);
+    }).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setHeroSlide((current) => (current + 1) % 3), 6000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const elements = document.querySelectorAll('.reveal-on-scroll');
-    if (!('IntersectionObserver' in window)) {
-      elements.forEach((element) => element.classList.add('is-visible'));
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [courses, showAdmin]);
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
@@ -94,17 +89,62 @@ function App() {
 
   return (
     <>
+
+      <style>{`
+        .hero-stats { position: relative; z-index: 1; margin: -1px 16px 0; padding: 42px clamp(24px, 6vw, 90px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: 28px; background: #fff; border: 1px solid #edf0f2; border-radius: 0 0 22px 22px; box-shadow: 0 14px 35px rgba(30, 59, 88, .05); }
+        .hero-stat { min-height: 88px; display: flex; flex-direction: column; justify-content: center; padding-right: 24px; border-right: 1px solid #e8edf1; }
+        .hero-stat strong { color: #193451; font-size: clamp(32px, 3vw, 42px); line-height: 1.05; letter-spacing: -1px; }
+        .hero-stat strong span { color: #54aaa9; }
+        .hero-stat p { margin: 12px 0 0; color: #7c8996; font-size: 15px; }
+        .hero-stat-note { display: flex; align-items: center; gap: 13px; color: #31475f; font-size: 14px; line-height: 1.35; }
+        .hero-stat-note span { width: 12px; height: 12px; border-radius: 50%; background: #58b5ad; flex: 0 0 auto; }
+        @media (max-width: 760px) { .hero-stats { margin: 0 10px; padding: 26px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } .hero-stat:nth-child(2) { border-right: 0; } .hero-stat:nth-child(3) { border-right: 1px solid #e8edf1; } .hero-stat-note { min-height: 88px; } }
+        @media (max-width: 420px) { .hero-stats { grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 22px 16px; } .hero-stat { padding-right: 10px; } .hero-stat p { font-size: 13px; } .hero-stat-note { font-size: 12px; } }
+        .hero-slider { min-height: 690px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(420px, .92fr); align-items: center; gap: 44px; overflow: hidden; padding: 76px max(6.3vw, 32px) 58px; background: linear-gradient(112deg, #f4faff 0%, #edf7ff 58%, #dcecff 100%); position: relative; }
+        .hero-slide-copy { max-width: 690px; animation: heroCopyIn .65s ease both; }
+        .hero-slider .hero-content h1 { font-size: clamp(42px, 5.1vw, 70px); line-height: 1.08; letter-spacing: -2.8px; margin: 34px 0 28px; color: #142b49; }
+        .hero-slider .hero-content h1 em { font-style: normal; background: linear-gradient(90deg, #4777ca, #51aeb1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .hero-slider .hero-copy { max-width: 650px; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.85; color: #738294; }
+        .hero-slide-art { min-height: 480px; display: flex; align-items: center; justify-content: center; position: relative; }
+        .hero-slide-art .learning-card { position: relative; z-index: 2; width: min(100%, 470px); padding: 38px; border-radius: 22px; background: rgba(255,255,255,.96); box-shadow: 0 24px 70px rgba(43,83,129,.16); animation: cardFloat 5s ease-in-out infinite; }
+        .hero-slide-art .learning-card h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.28; color: #17304e; margin: 22px 0 30px; }
+        .hero-slide-art .card-icon { width: 66px; height: 66px; display: grid; place-items: center; border-radius: 17px; color: #4d9cae; background: #eaf8f8; }
+        .hero-slide-art .mini-label { margin: 26px 0 0; letter-spacing: 2px; font-size: 11px; font-weight: 800; color: #91a0ad; }
+        .hero-slide-art .progress-line { height: 8px; border-radius: 10px; background: #e8edf2; overflow: hidden; }
+        .hero-slide-art .progress-line span { display: block; height: 100%; width: 68%; border-radius: inherit; background: linear-gradient(90deg,#58b6b7,#4778ce); }
+        .hero-slide-art .card-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: 12px; color: #8493a2; }
+        .hero-slide-art .card-foot b { color: #4a79c8; }
+        .hero-glow { position: absolute; border-radius: 50%; filter: blur(1px); }
+        .hero-glow-one { width: 370px; height: 370px; background: radial-gradient(circle,rgba(106,215,203,.42),rgba(106,215,203,0)); top: 0; right: 4%; }
+        .hero-glow-two { width: 330px; height: 330px; background: radial-gradient(circle,rgba(67,119,205,.35),rgba(67,119,205,0)); bottom: -30px; left: 0; }
+        .hero-slide-art .floating-tag { position: absolute; z-index: 3; right: -8px; bottom: 28px; padding: 17px 22px; display: flex; align-items: center; gap: 12px; background: white; color: #29415e; border-radius: 13px; box-shadow: 0 12px 35px rgba(43,83,129,.16); font-weight: 700; }
+        .hero-pagination { display: flex; align-items: center; gap: 12px; margin-top: 34px; }
+        .hero-pagination button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 20px; background: #b9c9d9; cursor: pointer; transition: all .25s ease; }
+        .hero-pagination button.active { width: 34px; background: #4778c9; }
+        .hero-pagination b { margin-left: 8px; font-size: 12px; color: #52677f; }
+        @keyframes heroCopyIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes cardFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        @media (max-width: 900px) { .hero-slider { grid-template-columns: 1fr; gap: 10px; padding: 58px 28px 44px; } .hero-slide-art { min-height: 390px; } .hero-slide-art .learning-card { max-width: 440px; } .hero-slider .hero-content h1 { letter-spacing: -1.8px; } }
+        @media (max-width: 560px) { .hero-slider { padding: 44px 20px 34px; } .hero-slider .hero-content h1 { font-size: 42px; } .hero-slide-art { min-height: 330px; } .hero-slide-art .learning-card { padding: 25px; } .hero-slide-art .floating-tag { right: 0; bottom: 0; font-size: 12px; padding: 12px 14px; } }
+        @media (prefers-reduced-motion: reduce) { .hero-slide-copy, .hero-slide-art .learning-card { animation: none; } }
+      `}</style>
       <header className="topbar">
-        <a className="brand" href="#home" onClick={closeMenu}>
-          <img src="/logo.webp" alt="ERP TECH ACADEMY logo" />
-          <span>ERP TECH <b>ACADEMY</b></span>
+        <a className="brand" href="#home" onClick={closeMenu} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <img src="/logo.webp" alt="ERP TECH ACADEMY logo" style={{ width: "clamp(76px, 7vw, 104px)", height: "clamp(76px, 7vw, 104px)", objectFit: "contain", flexShrink: 0 }} />
+          <span style={{ fontSize: "clamp(21px, 2vw, 30px)", lineHeight: 1.1, whiteSpace: "nowrap" }}>ERP TECH <b>ACADEMY</b></span>
         </a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">
           {menuOpen ? <X /> : <Menu />}
         </button>
         <nav className={menuOpen ? 'nav open' : 'nav'}>
           {['About', 'Courses', 'Support', 'Contact'].map((item) => (
-            <a key={item} href={item === 'Contact' ? '#enquiry' : `#${item.toLowerCase()}`} onClick={closeMenu}>{item}</a>
+            <a
+              key={item}
+              href={item === 'Contact' ? '#enquiry' : `#${item.toLowerCase()}`}
+              onClick={closeMenu}
+            >
+              {item}
+            </a>
           ))}
           <a className="nav-cta" href="#enquiry" onClick={closeMenu}>Enquire Now <ArrowRight size={16} /></a>
           <button
@@ -122,19 +162,23 @@ function App() {
       </header>
 
       <main>
-        <section className={`hero hero-slide-${heroSlide}`} id="home">
-          <div className="hero-content hero-content-animated" key={heroSlide}>
+        <section className="hero hero-slider" id="home">
+          <div className="hero-content hero-slide-copy" key={heroSlide}>
             <p className="eyebrow"><span /> LEARN • PRACTICE • GROW</p>
-            <h1>{heroSlide === 0 ? <>Build your future with <em>Oracle Fusion</em> expertise.</> : heroSlide === 1 ? <>Understand business flows. <em>Build real confidence.</em></> : <>Prepare for your next step with <em>career-focused learning.</em></>}</h1>
-            <p className="hero-copy">{heroSlide === 0 ? 'Practical Oracle Fusion Financials training, interview preparation and career guidance to help you take your next step with confidence.' : heroSlide === 1 ? 'Explore key financial modules, business scenarios and guided learning designed around practical understanding.' : 'Get structured interview preparation, resume guidance and support as you plan your professional journey.'}</p>
+            <h1>{heroSlides[heroSlide].first}<br /><em>{heroSlides[heroSlide].highlight}</em></h1>
+            <p className="hero-copy">{heroSlides[heroSlide].copy}</p>
             <div className="hero-actions">
               <a className="button primary" href="#courses">Explore Training <ArrowRight size={18} /></a>
               <a className="button secondary" href="#enquiry">Talk to Us</a>
             </div>
             <div className="hero-note"><CheckCircle2 size={18} /> Training and interview support in one learning journey</div>
+            <div className="hero-pagination" aria-label="Hero slides">
+              {heroSlides.map((slide, index) => <button key={index} type="button" className={heroSlide === index ? 'active' : ''} aria-label={`Show slide ${index + 1}`} onClick={() => setHeroSlide(index)} />)}
+              <b>0{heroSlide + 1} / 0{heroSlides.length}</b>
+            </div>
           </div>
-          <div className="hero-art">
-            <div className="hero-visual-grid"></div><div className="orb orb-one"></div><div className="orb orb-two"></div>
+          <div className="hero-art hero-slide-art">
+            <div className="hero-glow hero-glow-one"></div><div className="hero-glow hero-glow-two"></div>
             <div className="learning-card">
               <div className="card-icon"><BookOpen size={27} /></div>
               <p className="mini-label">YOUR LEARNING PATH</p>
@@ -144,24 +188,32 @@ function App() {
             </div>
             <div className="floating-tag"><GraduationCap size={19} /> Career-focused learning</div>
           </div>
-          <div className="hero-slider-controls" aria-label="Hero slides">
-            {[0, 1, 2].map((slide) => <button key={slide} className={heroSlide === slide ? 'active' : ''} onClick={() => setHeroSlide(slide)} aria-label={`Show slide ${slide + 1}`} />)}
-            <span>0{heroSlide + 1} <i>/ 03</i></span>
-          </div>
         </section>
 
         <section className="trust-strip">
           <span>ORACLE FUSION FINANCIALS</span><i></i><span>PRACTICAL LEARNING</span><i></i><span>INTERVIEW SUPPORT</span><i></i><span>CAREER ASSISTANCE</span>
         </section>
 
-        <section className="academy-highlights reveal-on-scroll" aria-label="Academy learning highlights">
-          <div><strong>05<span>+</span></strong><p>Core Financials modules</p></div>
-          <div><strong>02</strong><p>Focused learning tracks</p></div>
-          <div><strong>03</strong><p>Simple steps to get started</p></div>
-          <div className="highlight-note"><span className="pulse-dot"></span><p>Practical learning, guided support</p></div>
+        <section className="hero-stats" aria-label="Academy highlights">
+          <div className="hero-stat">
+            <strong>05<span>+</span></strong>
+            <p>Core Financials modules</p>
+          </div>
+          <div className="hero-stat">
+            <strong>02</strong>
+            <p>Focused learning tracks</p>
+          </div>
+          <div className="hero-stat">
+            <strong>03</strong>
+            <p>Simple steps to get started</p>
+          </div>
+          <div className="hero-stat-note">
+            <span></span>
+            <b>Practical learning, guided<br /> support</b>
+          </div>
         </section>
 
-        <section className="section about reveal-on-scroll" id="about">
+        <section className="section about" id="about">
           <div className="section-kicker">ABOUT THE ACADEMY</div>
           <div className="two-col">
             <div><h2>Learn with direction.<br /><em>Grow with confidence.</em></h2></div>
@@ -169,7 +221,7 @@ function App() {
           </div>
         </section>
 
-        <section className="section courses-section reveal-on-scroll" id="courses">
+        <section className="section courses-section" id="courses">
           <div className="section-heading"><div><div className="section-kicker">WHAT YOU CAN LEARN</div><h2>Training that moves<br /><em>you forward.</em></h2></div><p>Explore the learning areas and contact the academy for the latest batch schedule, duration and fee details.</p></div>
           <div className="course-grid">
             {courses.map((course, index) => (
@@ -184,7 +236,7 @@ function App() {
           </div>
         </section>
 
-        <section className="support-section reveal-on-scroll" id="support">
+        <section className="support-section" id="support">
           <div className="support-copy">
             <div className="section-kicker light">BEYOND THE CLASSROOM</div>
             <h2>Support for your<br /><em>next opportunity.</em></h2>
@@ -201,7 +253,7 @@ function App() {
           </div>
         </section>
 
-        <section className="section steps reveal-on-scroll">
+        <section className="section steps">
           <div className="section-kicker">HOW TO GET STARTED</div><h2>Your next step starts <em>here.</em></h2>
           <div className="step-grid">
             <div><span>01</span><h3>Send an enquiry</h3><p>Tell us what you want to learn.</p></div>
@@ -210,7 +262,7 @@ function App() {
           </div>
         </section>
 
-        <section className="registration-section reveal-on-scroll" id="registration">
+        <section className="registration-section" id="registration">
           <div className="registration-intro">
             <div className="section-kicker">STUDENT ADMISSIONS</div>
             <h2>Take the first step<br /><em>towards your goals.</em></h2>
@@ -240,12 +292,19 @@ function App() {
           </form>
         </section>
 
-        <section className="enquiry-section reveal-on-scroll" id="enquiry">
-          <div className="enquiry-intro"><div className="section-kicker light">LET'S CONNECT</div><h2>Ready to take<br />the next step?</h2><p>Share your details and the academy can get back to you with more information.</p><div className="contact-details">
-            <p><strong>Contact person:</strong> Pullela Siva Reddy</p>
-            <p><Phone size={18} /> <a href="tel:+919703745559">+91 97037 45559</a></p>
-            <p><Mail size={18} /> <a href="mailto:erptechacademy@gmail.com">erptechacademy@gmail.com</a></p>
-          </div></div>
+        <section className="enquiry-section" id="enquiry">
+          <div className="enquiry-intro">
+            <div className="section-kicker light">LET'S CONNECT</div>
+            <h2>Ready to take<br />the next step?</h2>
+            <p>Share your details and the academy can get back to you with more information.</p>
+            <div className="contact-details" style={{ marginTop: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+              <h3 style={{ margin: "0 0 4px", lineHeight: 1.3 }}>Contact: ERP TECH ACADEMY</h3>
+              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="tel:+919703745559"><Phone size={18} /> +91 97037 45559</a>
+              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="https://wa.me/919703745559" target="_blank" rel="noreferrer"><MessageCircle size={18} /> WhatsApp</a>
+              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="mailto:erptechacademy@gmail.com"><Mail size={18} /> erptechacademy@gmail.com</a>
+              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="https://www.linkedin.com/in/erp-tech-academy-undefined-7bbb1a458" target="_blank" rel="noreferrer"><Linkedin size={18} /> LinkedIn – ERP TECH ACADEMY</a>
+            </div>
+          </div>
           <form className="enquiry-form" onSubmit={submitEnquiry}>
             <h3>Send an enquiry</h3><p>Fields marked * are required.</p>
             <label>Full name *<input name="full_name" value={form.full_name} onChange={update} required minLength="2" placeholder="Enter your name" /></label>
