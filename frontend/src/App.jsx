@@ -3,7 +3,7 @@ import AdminDashboard from './AdminDashboard.jsx';
 import axios from 'axios';
 import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, Menu, Phone, Mail, MessageCircle, Linkedin, X } from 'lucide-react';
 
-const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+const API = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
 
 const fallbackCourses = [
   { id: 1, name: 'Oracle Fusion Financials', description: 'Build practical understanding of Oracle Fusion Financials and its key business processes.', topics: ['General Ledger', 'Accounts Payable', 'Accounts Receivable', 'Fixed Assets', 'Cash Management', 'Tax'], duration: 'Contact academy for details' },
