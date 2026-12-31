@@ -10,14 +10,30 @@ import secrets
 import hashlib
 import threading
 import time
+import smtplib
+import ssl
+import logging
+from email.message import EmailMessage
+from html import escape
 from datetime import datetime, timezone
 
-# Load environment variables from the backend .env file.
-load_dotenv()
+# Load environment variables from the .env file located beside this main.py.
+# This works whether Uvicorn is started from the project root or backend folder.
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+ENV_FILE = os.path.join(BACKEND_DIR, ".env")
+load_dotenv(dotenv_path=ENV_FILE, override=True)
 
-DB_PATH = os.getenv("DB_PATH", "academy.db")
+DB_PATH = os.getenv("DB_PATH", os.path.join(BACKEND_DIR, "academy.db")).strip()
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "academyadmin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USERNAME = os.getenv("SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+SMTP_FROM = os.getenv("SMTP_FROM", "erptechacademy@gmail.com").strip()
+ENQUIRY_NOTIFICATION_EMAIL = os.getenv("ENQUIRY_NOTIFICATION_EMAIL", "erptechacademy@gmail.com").strip()
+SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").strip().lower() == "true"
+logger = logging.getLogger(__name__)
 
 # Simple per-process protection against repeated failed admin login attempts.
 # For a public production deployment, use a persistent/shared rate limiter.
@@ -27,7 +43,7 @@ _login_attempts = {}
 _login_lock = threading.Lock()
 security = HTTPBasic()
 
-app = FastAPI(title="ERP TECH ACADEMY API", version="1.1.0")
+app = FastAPI(title="ERP Tech Academy API", version="1.1.0")
 
 # Local development only. Add the exact deployed frontend origin before deployment.
 ALLOWED_ORIGINS = [
@@ -46,14 +62,14 @@ app.add_middleware(
 COURSES = [
     {
         "id": 1,
-        "name": "Oracle Fusion Financials",
+        "name": "Oracle Fusion Finance Training",
         "description": "Learn the core financials flow and business processes in Oracle Fusion.",
-        "topics": ["General Ledger", "Accounts Payable", "Accounts Receivable", "Fixed Assets", "Cash Management"],
+        "topics": ["General Ledger", "Accounts Payable", "Accounts Receivable", "Fixed Assets", "Cash Management", "Tax"],
         "duration": "To be confirmed by the academy",
     },
     {
         "id": 2,
-        "name": "Interview Preparation",
+        "name": "Resume / Interview Preparation",
         "description": "Practice technical and HR interviews with structured guidance.",
         "topics": ["Concept revision", "Scenario-based questions", "Mock interviews", "HR preparation"],
         "duration": "Included with training (confirm academy policy)",
@@ -214,9 +230,70 @@ def verify_admin(request: Request, credentials: HTTPBasicCredentials = Depends(s
     return credentials.username
 
 
+@app.get("/")
+def home():
+    return {"message": "Welcome to ERP Tech Academy API", "status": "ok"}
+
+
 @app.get("/api/courses")
 def get_courses():
     return COURSES
+
+
+def send_registration_notification(registration: StudentRegistrationCreate, registration_id: int) -> bool:
+    """Send the academy an email when a student submits a registration."""
+    if not SMTP_USERNAME or not SMTP_PASSWORD:
+        logger.warning("Registration notification email is not configured.")
+        return False
+
+    message = EmailMessage()
+    message["Subject"] = f"New student registration #{registration_id} - ERP Tech Academy"
+    message["From"] = SMTP_FROM
+    message["To"] = ENQUIRY_NOTIFICATION_EMAIL
+    message["Reply-To"] = registration.email.strip()
+    message.set_content(
+        f"""A new student registration was submitted on the ERP Tech Academy website.
+
+Registration ID: {registration_id}
+Full name: {registration.full_name.strip()}
+Email: {registration.email.strip()}
+Phone: {registration.phone.strip()}
+Highest qualification: {registration.qualification.strip()}
+Course: {registration.course.strip()}
+Training mode: {registration.mode.strip()}
+
+Submitted at: {datetime.now(timezone.utc).isoformat()}
+"""
+    )
+    message.add_alternative(
+        f"""
+        <div style="font-family:Arial,sans-serif;color:#173451">
+          <h2>New student registration #{registration_id}</h2>
+          <table style="border-collapse:collapse">
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Full name</td><td>{escape(registration.full_name.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Email</td><td>{escape(registration.email.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Phone</td><td>{escape(registration.phone.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Highest qualification</td><td>{escape(registration.qualification.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Course</td><td>{escape(registration.course.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Training mode</td><td>{escape(registration.mode.strip())}</td></tr>
+          </table>
+        </div>
+        """,
+        subtype="html",
+    )
+
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as smtp:
+            smtp.ehlo()
+            if SMTP_USE_TLS:
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
+            smtp.login(SMTP_USERNAME.strip(), SMTP_PASSWORD)
+            smtp.send_message(message)
+        return True
+    except (smtplib.SMTPException, OSError) as error:
+        logger.error("Could not send registration notification email: %s", error)
+        return False
 
 
 @app.post("/api/registrations", status_code=201)
@@ -233,10 +310,72 @@ def create_registration(registration: StudentRegistrationCreate):
             ),
         )
         registration_id = cursor.lastrowid
+    email_sent = send_registration_notification(registration, registration_id)
     return {
         "message": "Your registration details have been submitted successfully.",
         "registration_id": registration_id,
+        "email_sent": email_sent,
     }
+
+
+def send_enquiry_notification(enquiry: EnquiryCreate, enquiry_id: int) -> bool:
+    if not SMTP_USERNAME or not SMTP_PASSWORD:
+        logger.warning("Enquiry notification email is not configured.")
+        return False
+
+    message = EmailMessage()
+    message["Subject"] = f"New website enquiry #{enquiry_id} - ERP Tech Academy"
+    message["From"] = SMTP_FROM
+    message["To"] = ENQUIRY_NOTIFICATION_EMAIL
+    message["Reply-To"] = enquiry.email.strip()
+
+    message.set_content(
+        f"""A new enquiry was submitted on the ERP Tech Academy website.
+
+Enquiry ID: {enquiry_id}
+Full name: {enquiry.full_name.strip()}
+Email: {enquiry.email.strip()}
+Phone: {enquiry.phone.strip()}
+Interested in: {enquiry.interest.strip()}
+
+Message:
+{enquiry.message.strip() or "No message provided."}
+
+Submitted at: {datetime.now(timezone.utc).isoformat()}
+"""
+    )
+
+    message.add_alternative(
+        f"""
+        <div style="font-family:Arial,sans-serif;color:#173451">
+          <h2 style="margin-bottom:20px">New website enquiry #{enquiry_id}</h2>
+          <table style="border-collapse:collapse">
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Full name</td><td>{escape(enquiry.full_name.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Email</td><td>{escape(enquiry.email.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Phone</td><td>{escape(enquiry.phone.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold">Interested in</td><td>{escape(enquiry.interest.strip())}</td></tr>
+            <tr><td style="padding:6px 16px 6px 0;font-weight:bold;vertical-align:top">Message</td><td>{escape(enquiry.message.strip() or "No message provided.")}</td></tr>
+          </table>
+        </div>
+        """,
+        subtype="html",
+    )
+
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as smtp:
+            smtp.ehlo()
+            if SMTP_USE_TLS:
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
+            smtp.login(SMTP_USERNAME.strip(), SMTP_PASSWORD)
+            smtp.send_message(message)
+        return True
+    except smtplib.SMTPException as error:
+        logger.error("Could not send enquiry notification email: %s", error)
+        return False
+    except OSError as error:
+        logger.error("Could not connect to the enquiry notification SMTP server: %s", error)
+        return False
 
 
 @app.post("/api/enquiries", status_code=201)
@@ -252,7 +391,12 @@ def create_enquiry(enquiry: EnquiryCreate):
             ),
         )
         enquiry_id = cursor.lastrowid
-    return {"message": "Thank you. Your enquiry has been submitted.", "enquiry_id": enquiry_id}
+    email_sent = send_enquiry_notification(enquiry, enquiry_id)
+    return {
+        "message": "Thank you. Your enquiry has been submitted.",
+        "enquiry_id": enquiry_id,
+        "email_sent": email_sent,
+    }
 
 
 @app.post("/api/admin/change-password")

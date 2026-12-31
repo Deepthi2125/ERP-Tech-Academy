@@ -143,8 +143,8 @@ export default function AdminDashboard({ onBack }) {
 
   // Open a Gmail compose window addressed to the selected student.
   const replyViaGmail = (item) => {
-    const subject = 'ERP TECH ACADEMY - Course Enquiry';
-    const body = `Hello ${item.full_name},\n\nThank you for contacting ERP TECH ACADEMY.\n\nRegarding your enquiry about ${item.interest}, we would be happy to share the details with you. Please let us know a convenient time to connect.\n\nRegards,\nERP TECH ACADEMY\n9703745559\nerptechacademy@gmail.com`;
+    const subject = 'ERP Tech Academy - Course Enquiry';
+    const body = `Hello ${item.full_name},\n\nThank you for contacting ERP Tech Academy.\n\nRegarding your enquiry about ${item.interest}, we would be happy to share the details with you. Please let us know a convenient time to connect.\n\nRegards,\nERP Tech Academy\n9703745559\nerptechacademy@gmail.com`;
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(item.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     window.open(gmailUrl, '_blank', 'noopener,noreferrer');
   };
@@ -173,7 +173,7 @@ export default function AdminDashboard({ onBack }) {
   return (
     <main className="admin-page">
       <header className="admin-header">
-        <div><div className="section-kicker">ERP TECH ACADEMY</div><h1>Admin dashboard</h1><p>Manage student registrations and enquiries.</p></div>
+        <div><div className="section-kicker">ERP Tech Academy</div><h1>Admin dashboard</h1><p>Manage student registrations and enquiries.</p></div>
         <div className="admin-actions">
           <button className="admin-outline" onClick={() => { setShowPasswordForm(!showPasswordForm); setPasswordMessage(''); setPasswordError(''); }}><KeyRound size={15}/> Change password</button>
           <button className="admin-outline" onClick={() => loadData(auth)}><RefreshCw size={15}/> Refresh</button>

@@ -1,6 +1,6 @@
-# ERP TECH ACADEMY — Starter Website
+# ERP Tech Academy — Starter Website
 
-A starter full-stack website for ERP TECH ACADEMY (Oracle Fusion Financials Training).
+A starter full-stack website for ERP Tech Academy (Oracle Fusion Finance Training).
 
 ## Stack
 - Frontend: React + Vite
@@ -29,6 +29,21 @@ uvicorn main:app --reload
 ```
 Backend: http://127.0.0.1:8000
 API docs: http://127.0.0.1:8000/docs
+
+## Email notifications
+To email the academy when a student registers or submits an enquiry, configure these values in `backend/.env` and restart the backend:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=erptechacademy@gmail.com
+SMTP_PASSWORD=your_google_app_password
+SMTP_FROM=erptechacademy@gmail.com
+ENQUIRY_NOTIFICATION_EMAIL=erptechacademy@gmail.com
+SMTP_USE_TLS=true
+```
+
+`ENQUIRY_NOTIFICATION_EMAIL` is the inbox that receives both registration and enquiry alerts. For Gmail, use a Google App Password (with 2-Step Verification enabled), not your normal account password. Keep the password private and do not commit `backend/.env`. Without valid SMTP credentials, registrations and enquiries are still saved, but email notifications are not sent.
 
 Set an admin key before running the backend:
 ```powershell

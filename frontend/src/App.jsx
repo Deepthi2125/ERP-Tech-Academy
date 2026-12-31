@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminDashboard from './AdminDashboard.jsx';
 import axios from 'axios';
-import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, Menu, Phone, Mail, MessageCircle, Linkedin, X } from 'lucide-react';
+import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, Menu, Phone, Mail, MessageCircle, Linkedin, X, Users, MousePointer2, ChartNoAxesCombined, Target } from 'lucide-react';
 
 const API = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
 
@@ -127,11 +127,24 @@ function App() {
         @media (max-width: 900px) { .hero-slider { grid-template-columns: 1fr; gap: 10px; padding: 58px 28px 44px; } .hero-slide-art { min-height: 390px; } .hero-slide-art .learning-card { max-width: 440px; } .hero-slider .hero-content h1 { letter-spacing: -1.8px; } }
         @media (max-width: 560px) { .hero-slider { padding: 44px 20px 34px; } .hero-slider .hero-content h1 { font-size: 42px; } .hero-slide-art { min-height: 330px; } .hero-slide-art .learning-card { padding: 25px; } .hero-slide-art .floating-tag { right: 0; bottom: 0; font-size: 12px; padding: 12px 14px; } }
         @media (prefers-reduced-motion: reduce) { .hero-slide-copy, .hero-slide-art .learning-card { animation: none; } }
+        /* Final hero image treatment: keep the photograph clearly visible */
+        .hero-photo-art { position: relative; height: 500px; min-height: 500px; border-radius: 26px; overflow: hidden; isolation: isolate; background: #dcecf8; }
+        .hero-photo-art .hero-main-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; border-radius: 26px; filter: none; box-shadow: none; }
+        .hero-photo-art .hero-photo-shade { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(180deg, rgba(10,35,60,.01), rgba(10,35,60,.08)); pointer-events: none; }
+        .hero-photo-art .learning-card { position: absolute; left: 24px; bottom: 24px; margin: 0; width: min(270px, 56%); padding: 19px 21px; border-radius: 16px; background: rgba(255,255,255,.97); box-shadow: 0 14px 36px rgba(13,48,79,.16); animation: cardFloat 6s ease-in-out infinite; }
+        .hero-photo-art .learning-card .card-icon { width: 38px; height: 38px; margin-bottom: 12px; }
+        .hero-photo-art .learning-card .mini-label { margin: 0 0 8px; font-size: 9px; }
+        .hero-photo-art .learning-card h3 { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.28; margin: 8px 0 13px; }
+        .hero-photo-art .learning-card .progress-line { height: 5px; margin: 12px 0 8px; }
+        .hero-photo-art .learning-card .card-foot { font-size: 10px; gap: 8px; }
+        .hero-photo-art .floating-tag { right: 16px; bottom: 18px; padding: 12px 15px; border-radius: 11px; font-size: 11px; box-shadow: 0 10px 28px rgba(13,48,79,.14); }
+        @media (max-width: 900px) { .hero-photo-art { height: 430px; min-height: 430px; } .hero-photo-art .learning-card { left: 18px; bottom: 18px; width: min(260px, 58%); } }
+        @media (max-width: 560px) { .hero-photo-art { height: 340px; min-height: 340px; border-radius: 18px; } .hero-photo-art .hero-main-photo, .hero-photo-art .hero-photo-shade { border-radius: 18px; } .hero-photo-art .learning-card { left: 12px; bottom: 12px; width: 65%; padding: 14px 15px; } .hero-photo-art .learning-card .card-icon { width: 30px; height: 30px; margin-bottom: 8px; } .hero-photo-art .learning-card h3 { font-size: 16px; margin: 6px 0 9px; } .hero-photo-art .learning-card .progress-line { margin: 9px 0 6px; } .hero-photo-art .floating-tag { right: 9px; bottom: 9px; padding: 8px 9px; font-size: 9px; gap: 5px; } }
       `}</style>
       <header className="topbar">
         <a className="brand" href="#home" onClick={closeMenu} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <img src="/logo.webp" alt="ERP TECH ACADEMY logo" style={{ width: "clamp(76px, 7vw, 104px)", height: "clamp(76px, 7vw, 104px)", objectFit: "contain", flexShrink: 0 }} />
-          <span style={{ fontSize: "clamp(21px, 2vw, 30px)", lineHeight: 1.1, whiteSpace: "nowrap" }}>ERP TECH <b>ACADEMY</b></span>
+          <img src="/logo.webp" alt="ERP Tech Academy logo" style={{ width: "clamp(76px, 7vw, 104px)", height: "clamp(76px, 7vw, 104px)", objectFit: "contain", flexShrink: 0 }} />
+          <span style={{ fontSize: "clamp(21px, 2vw, 30px)", lineHeight: 1.1, whiteSpace: "nowrap" }}>ERP <b>Tech Academy</b></span>
         </a>
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">
           {menuOpen ? <X /> : <Menu />}
@@ -177,16 +190,8 @@ function App() {
               <b>0{heroSlide + 1} / 0{heroSlides.length}</b>
             </div>
           </div>
-          <div className="hero-art hero-slide-art">
-            <div className="hero-glow hero-glow-one"></div><div className="hero-glow hero-glow-two"></div>
-            <div className="learning-card">
-              <div className="card-icon"><BookOpen size={27} /></div>
-              <p className="mini-label">YOUR LEARNING PATH</p>
-              <h3>Learn the process.<br />Build your confidence.</h3>
-              <div className="progress-line"><span></span></div>
-              <div className="card-foot"><span>Oracle Fusion Financials</span><b>01 / 04</b></div>
-            </div>
-            <div className="floating-tag"><GraduationCap size={19} /> Career-focused learning</div>
+          <div className="hero-art hero-slide-art hero-photo-art">
+            <img className="hero-main-photo" src="/erp-intro-photo.webp.jpg" alt="Professionals learning and collaborating in a modern workspace" />
           </div>
         </section>
 
@@ -217,7 +222,25 @@ function App() {
           <div className="section-kicker">ABOUT THE ACADEMY</div>
           <div className="two-col">
             <div><h2>Learn with direction.<br /><em>Grow with confidence.</em></h2></div>
-            <div><p className="lead">ERP TECH ACADEMY focuses on Oracle Fusion Financials training and career-oriented guidance.</p><p>Our goal is to help learners understand important concepts, become familiar with business scenarios and prepare for the next stage of their professional journey.</p></div>
+            <div><p className="lead">ERP Tech Academy focuses on Oracle Fusion Financials training and career-oriented guidance.</p><p>Our goal is to help learners understand important concepts, become familiar with business scenarios and prepare for the next stage of their professional journey.</p></div>
+          </div>
+        </section>
+
+        <section className="visual-learning-section">
+          <div className="visual-learning-image">
+            <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=85" alt="A team collaborating around a table" loading="lazy" />
+            <div className="image-caption"><span>LEARN TOGETHER</span><strong>Build skills that<br />connect to business.</strong></div>
+          </div>
+          <div className="visual-learning-copy">
+            <div className="section-kicker">LEARNING THAT CONNECTS</div>
+            <h2>From concepts to<br /><em>business confidence.</em></h2>
+            <p>Understand how financial processes work in real organisations. Explore Oracle Fusion Financials through structured topics, practical examples and guided preparation.</p>
+            <div className="visual-points">
+              <div><span>01</span><p><b>Understand the process</b><small>Build a clear foundation in core financial concepts.</small></p></div>
+              <div><span>02</span><p><b>Explore real scenarios</b><small>Connect module knowledge with everyday business workflows.</small></p></div>
+              <div><span>03</span><p><b>Prepare with confidence</b><small>Practise explaining concepts and answering interview questions.</small></p></div>
+            </div>
+            <a className="button primary" href="#courses">Explore our training <ArrowRight size={18} /></a>
           </div>
         </section>
 
@@ -234,6 +257,20 @@ function App() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section className="learning-areas-section">
+          <div className="section-heading"><div><div className="section-kicker">EXPLORE YOUR LEARNING JOURNEY</div><h2>Knowledge for your<br /><em>next career move.</em></h2></div><p>Build a strong foundation in financial systems and prepare for the opportunities ahead.</p></div>
+          <div className="learning-area-grid">
+            <article className="learning-area-card"><img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=85" alt="Financial planning and analysis" loading="lazy" /><div><span>01 / FINANCIALS</span><h3>Understand financial operations</h3><p>Explore the core processes behind enterprise finance.</p></div></article>
+            <article className="learning-area-card"><img src="/financial-dashboard-learning.png" alt="Financial Performance Dashboard" loading="lazy" /><div><span>02 / PRACTICAL LEARNING</span><h3>Learn through guided practice</h3><p>Strengthen your understanding with examples and scenarios.</p></div></article>
+            <article className="learning-area-card"><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students learning together" loading="lazy" /><div><span>03 / CAREER PREPARATION</span><h3>Get ready for interviews</h3><p>Prepare to communicate your knowledge with confidence.</p></div></article>
+          </div>
+        </section>
+
+        <section className="commitment-section">
+          <div className="commitment-copy"><div className="section-kicker light">OUR COMMITMENT</div><h2>Your growth deserves<br /><em>a clear direction.</em></h2><p>We focus on helping learners build understanding, practise with purpose and take informed next steps in their careers.</p><div className="commitment-values"><span><CheckCircle2 size={18} /> Structured learning</span><span><CheckCircle2 size={18} /> Practical understanding</span><span><CheckCircle2 size={18} /> Career guidance</span></div><a className="button light-button" href="#enquiry">Talk to our academy <ArrowRight size={18} /></a></div>
+          <div className="commitment-image"><img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1200&q=85" alt="Bright modern collaborative learning workspace" loading="lazy" /></div>
         </section>
 
         <section className="support-section" id="support">
@@ -266,11 +303,18 @@ function App() {
           <div className="registration-intro">
             <div className="section-kicker">STUDENT ADMISSIONS</div>
             <h2>Take the first step<br /><em>towards your goals.</em></h2>
-            <p>Complete the registration form to express your interest in joining ERP TECH ACADEMY. The academy can contact you to confirm the batch, fees and admission process.</p>
+            <p>Complete the registration form to express your interest in joining ERP Tech Academy. The academy can contact you to confirm the batch, fees and admission process.</p>
             <div className="registration-points">
               <span><CheckCircle2 size={17} /> Submit your details online</span>
               <span><CheckCircle2 size={17} /> Choose your preferred training mode</span>
               <span><CheckCircle2 size={17} /> Receive follow-up from the academy</span>
+            </div>
+            <div className="registration-visual">
+              <img src="/registration-learning.png" alt="Students learning and building practical skills" loading="eager" decoding="async" width="1200" height="800" />
+              <div className="registration-visual-caption">
+                <span>YOUR NEXT STEP STARTS HERE</span>
+                <strong>Learn with purpose. Grow with confidence.</strong>
+              </div>
             </div>
           </div>
           <form className="enquiry-form registration-form" onSubmit={submitRegistration}>
@@ -298,11 +342,11 @@ function App() {
             <h2>Ready to take<br />the next step?</h2>
             <p>Share your details and the academy can get back to you with more information.</p>
             <div className="contact-details" style={{ marginTop: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
-              <h3 style={{ margin: "0 0 4px", lineHeight: 1.3 }}>Contact: ERP TECH ACADEMY</h3>
+              <h3 style={{ margin: "0 0 4px", lineHeight: 1.3 }}>Contact: ERP Tech Academy</h3>
               <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="tel:+919703745559"><Phone size={18} /> +91 97037 45559</a>
               <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="https://wa.me/919703745559" target="_blank" rel="noreferrer"><MessageCircle size={18} /> WhatsApp</a>
               <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="mailto:erptechacademy@gmail.com"><Mail size={18} /> erptechacademy@gmail.com</a>
-              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="https://www.linkedin.com/in/erp-tech-academy-undefined-7bbb1a458" target="_blank" rel="noreferrer"><Linkedin size={18} /> LinkedIn – ERP TECH ACADEMY</a>
+              <a className="contact-note" style={{ margin: 0, padding: 0, display: "flex", alignItems: "center", gap: "12px", lineHeight: 1.4 }} href="https://www.linkedin.com/in/erp-tech-academy-7bbb1a458" target="_blank" rel="noreferrer"><Linkedin size={18} /> LinkedIn – ERP Tech Academy</a>
             </div>
           </div>
           <form className="enquiry-form" onSubmit={submitEnquiry}>
@@ -317,7 +361,27 @@ function App() {
         </section>
       </main>
 
-      <footer><a className="footer-brand" href="#home">ERP TECH ACADEMY</a><span>Oracle Fusion Financials Training</span><span>© {new Date().getFullYear()} ERP TECH ACADEMY. All rights reserved.</span></footer>
+      <section className="closing-cta" aria-label="Contact ERP Tech Academy">
+        <div className="closing-cta-inner">
+          <div className="closing-visual" aria-hidden="true">
+            <div className="closing-orbit closing-orbit-one"></div>
+            <div className="closing-orbit closing-orbit-two"></div>
+            <div className="closing-core"><Users size={54} strokeWidth={1.5} /></div>
+            <div className="closing-bubble closing-bubble-top"><Users size={23} /></div>
+            <div className="closing-bubble closing-bubble-left"><MousePointer2 size={23} /></div>
+            <div className="closing-bubble closing-bubble-right"><ChartNoAxesCombined size={23} /></div>
+            <div className="closing-bubble closing-bubble-bottom"><Target size={23} /></div>
+          </div>
+          <div className="closing-copy">
+            <span className="closing-pill">LET'S TALK</span>
+            <h2>Let's Build Your<br />Future <em>Together</em></h2>
+            <span className="closing-rule"></span>
+            <p>Whether you're starting your Oracle Fusion journey or preparing for your next career opportunity, ERP Tech Academy is here to support you with practical learning and career-focused guidance.</p>
+            <a className="button closing-button" href="#enquiry"><MessageCircle size={18} /> Contact Us</a>
+          </div>
+        </div>
+      </section>
+      <footer><a className="footer-brand" href="#home">ERP Tech Academy</a><span>Oracle Fusion Financials Training</span><span>© {new Date().getFullYear()} ERP Tech Academy. All rights reserved.</span></footer>
     </>
   );
 }
