@@ -230,11 +230,6 @@ def verify_admin(request: Request, credentials: HTTPBasicCredentials = Depends(s
     return credentials.username
 
 
-@app.get("/")
-def home():
-    return {"message": "Welcome to ERP Tech Academy API", "status": "ok"}
-
-
 @app.get("/api/courses")
 def get_courses():
     return COURSES
